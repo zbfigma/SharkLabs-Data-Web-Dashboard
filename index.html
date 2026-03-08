@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SharkLabs Data Dashboard</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #38bdf8;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+        .header h1 {
+            color: var(--accent);
+            margin-bottom: 0.5rem;
+        }
+        .header p {
+            color: var(--text-muted);
+        }
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            width: 100%;
+            max-width: 1000px;
+        }
+        .card {
+            background-color: var(--card-bg);
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            border-top: 4px solid var(--accent);
+            transition: transform 0.2s;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        .card h3 {
+            margin: 0 0 1rem 0;
+            color: var(--text-muted);
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .card .value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: var(--text-main);
+        }
+        .loader {
+            color: var(--accent);
+            font-style: italic;
+            font-size: 1rem;
+        }
+        footer {
+            margin-top: 4rem;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+        footer a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>🦈 SharkLabs Data Dashboard</h1>
+        <p>Real-time metrics from the SharkPool Public API</p>
+    </div>
+
+    <div class="dashboard" id="dashboard">
+        <div class="card">
+            <h3>Pool Amount (SOL)</h3>
+            <div class="value" id="poolAmount"><span class="loader">Loading...</span></div>
+        </div>
+        <div class="card">
+            <h3>SharkSOL APY</h3>
+            <div class="value" id="apy"><span class="loader">Loading...</span></div>
+        </div>
+        <div class="card">
+            <h3>SOL Price (USD)</h3>
+            <div class="value" id="solPrice"><span class="loader">Loading...</span></div>
+        </div>
+        <div class="card">
+            <h3>Network TPS</h3>
+            <div class="value" id="tps"><span class="loader">Loading...</span></div>
+        </div>
+        <div class="card">
+            <h3>Current Epoch</h3>
+            <div class="value" id="epoch"><span class="loader">Loading...</span></div>
+        </div>
+        <div class="card">
+            <h3>Epoch Progress</h3>
+            <div class="value" id="epochProgress"><span class="loader">Loading...</span></div>
+        </div>
+    </div>
+
+    <footer>
+        Powered by <a href="https://public-api.sharkpool.org/docs" target="_blank">SharkPool API</a>
+    </footer>
+
+    <script>
+        async function fetchSharkPoolData() {
+            try {
+                const targetUrl = encodeURIComponent('https://public-api.sharkpool.org/metrics');
+				const response = await fetch(`https://api.allorigins.win/raw?url=${targetUrl}`);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                const data = await response.json();
+
+                document.getElementById('poolAmount').innerText = data.poolAmount ? (data.poolAmount / 1_000_000_000).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) : 'N/A';
+                document.getElementById('apy').innerText = data.sharkSolApy !== undefined ? (parseFloat(data.sharkSolApy) * 100).toFixed(2) + '%' : 'N/A';
+                document.getElementById('solPrice').innerText = data.solanaPrice !== undefined ? '$' + parseFloat(data.solanaPrice).toFixed(2) : 'N/A';
+                document.getElementById('tps').innerText = data.transactionsPerSecond !== undefined ? Math.round(data.transactionsPerSecond).toLocaleString() : 'N/A';
+                document.getElementById('epoch').innerText = data.epoch !== undefined ? data.epoch : 'N/A';
+                document.getElementById('epochProgress').innerText = data.epochProgress !== undefined ? (data.epochProgress * 100).toFixed(1) + '%' : 'N/A';
+                
+            } catch (error) {
+                console.error("Failed to fetch SharkPool data:", error);
+                const elements = document.querySelectorAll('.value');
+                elements.forEach(el => el.innerHTML = '<span style="color:#ef4444; font-size:1rem;">API Data Unavailable</span>');
+            }
+        }
+
+        fetchSharkPoolData();
+        setInterval(fetchSharkPoolData, 60000);
+    </script>
+</body>
+</html>
